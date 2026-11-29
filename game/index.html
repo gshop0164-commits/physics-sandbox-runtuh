@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtuh Raya — Physics Sandbox</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #141a28;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { position: fixed; z-index: 5; color: #f4ead8; }
+  #topbar { top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; background: linear-gradient(rgba(10,14,24,0.92), rgba(10,14,24,0.55) 80%, transparent); }
+  #topbar h1 { margin: 0; font-size: 20px; letter-spacing: 1px; color: #ffd98a; white-space: nowrap; }
+  #topbar h1 small { color: #f4ead8; font-size: 12px; letter-spacing: 0; }
+  #mission { background: #232c40; color: #f4ead8; border: 1px solid #4a5878; border-radius: 6px;
+    padding: 6px 8px; font-size: 14px; }
+  #score { font-weight: 700; font-size: 15px; background: #232c40; border: 1px solid #4a5878;
+    border-radius: 6px; padding: 6px 10px; white-space: nowrap; }
+  #stats { font-size: 13px; color: #cfd8ea; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #topbar .spacer { flex: 1; }
+  #topbar button, #bottombar button { background: #2c3852; color: #f4ead8; border: 1px solid #55648a;
+    border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+  #topbar button:hover, #bottombar button:hover { background: #3a4a6c; }
+  #toolbar { top: 64px; left: 10px; display: flex; flex-direction: column; gap: 6px; width: 172px; }
+  #toolbar .cap { font-size: 11px; letter-spacing: 1px; color: #ffd98a; font-weight: 700;
+    background: rgba(10,14,24,0.8); padding: 4px 8px; border-radius: 5px; }
+  .tool { display: flex; justify-content: space-between; align-items: center; text-align: left;
+    background: rgba(24,32,50,0.88); color: #f4ead8; border: 1px solid #4a5878; border-radius: 7px;
+    padding: 7px 9px; font-size: 13px; cursor: pointer; }
+  .tool:hover { background: #33405e; }
+  .tool.active { background: #b06a1e; border-color: #ffd98a; }
+  .tool span { color: #ffd98a; font-size: 11px; border: 1px solid #6a5a3a; border-radius: 4px; padding: 1px 5px; }
+  #mission-brief { position: fixed; top: 64px; left: 192px; z-index: 5; max-width: 560px;
+    background: rgba(10,14,24,0.78); color: #ffe9bd; font-size: 13px; padding: 7px 12px;
+    border-radius: 7px; border: 1px solid #4a5878; }
+  #banner { position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 6;
+    background: rgba(20,28,20,0.92); color: #b8f5c8; font-size: 16px; font-weight: 700;
+    padding: 10px 18px; border-radius: 9px; border: 1px solid #5da86e; display: none;
+    max-width: 80%; text-align: center; }
+  #banner.show { display: block; }
+  #bottombar { bottom: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px;
+    padding: 9px 14px; background: linear-gradient(transparent, rgba(10,14,24,0.9) 35%); font-size: 13px; }
+  #bottombar label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #gravity { width: 150px; accent-color: #f2b234; }
+  #bombs { font-weight: 700; background: #232c40; border: 1px solid #4a5878; border-radius: 6px; padding: 5px 10px; }
+  #action { background: #b06a1e !important; border-color: #ffd98a !important; font-weight: 700; }
+  #action:disabled { opacity: 0.45; cursor: default; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #hint { position: fixed; right: 12px; bottom: 52px; z-index: 5; color: #cfd8ea; font-size: 12px;
+    background: rgba(10,14,24,0.7); padding: 5px 9px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="800" aria-label="Runtuh Raya: bangun menara dari balok lalu runtuhkan dengan bola penghancur dan bom"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="topbar" class="panel">
+  <h1>RUNTUH RAYA <small>· physics sandbox</small></h1>
+  <select id="mission" aria-label="Pilih misi"></select>
+  <span id="score">Skor 0</span>
+  <span id="stats"></span>
+  <span class="spacer"></span>
+  <button id="pause" type="button">⏸ Jeda</button>
+  <button id="reset" type="button">↺ Ulang</button>
+  <button id="sound" type="button">🔊 Suara</button>
+</div>
+
+<div id="toolbar" class="panel"><div class="cap">ALAT BANGUN</div></div>
+<div id="mission-brief"></div>
+<div id="banner"></div>
+
+<div id="bottombar" class="panel">
+  <span id="bombs">Bom 3</span>
+  <label>Gravitasi <input id="gravity" type="range" min="0.2" max="2" step="0.1" value="1"> <span id="gravity-val">1.0×</span></label>
+  <button id="flip" type="button">⇅ Balik Gravitasi</button>
+  <button id="action" type="button" disabled>—</button>
+  <span style="flex:1"></span>
+  <span>Klik: letak balok · Seret: ayun bola / tarik benda · 1–0: ganti alat · Spasi: jeda</span>
+</div>
+<div id="hint">Bangun menara, lalu runtuhkan! Balok merah ★ = sasaran misi.</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
